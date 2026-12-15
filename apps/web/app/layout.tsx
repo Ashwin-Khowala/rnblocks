@@ -3,7 +3,8 @@ import { Nunito_Sans, JetBrains_Mono } from "next/font/google";
 import localFont from "next/font/local";
 import "./globals.css";
 import { Navbar, Footer, SiteGridBackground } from "@/components";
-import { Analytics } from "@vercel/analytics/react";
+import { Analytics } from "@vercel/analytics/next";
+import { ClientTelemetryMonitor } from "@/components/ClientTelemetryMonitor";
 import { SpeedInsights } from "@vercel/speed-insights/next";
 import { FlagValues } from "flags/react";
 import { getDefaultFlagValues } from "@/flags";
@@ -149,6 +150,7 @@ export default function RootLayout({
           <Footer />
           <Analytics />
           <SpeedInsights />
+          <ClientTelemetryMonitor />
           <FlagValues values={getDefaultFlagValues()} />
         </ReactNativeWebRegistry>
       </body>

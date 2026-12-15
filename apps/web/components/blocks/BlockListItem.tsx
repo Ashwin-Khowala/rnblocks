@@ -2,9 +2,9 @@
 
 import React from "react";
 import Link from "next/link";
-import { track } from "@vercel/analytics";
 import { BlockItem } from "@/data/blocks";
 import { CopyButton } from "@/components/CopyButton";
+import { trackEvent } from "@/lib/analytics";
 import {
   ArrowUpRightIcon,
   SlidersIcon,
@@ -65,11 +65,12 @@ export function BlockListItem({
           text={`npx @rnblocks/cli add ${slug}`}
           className="!bg-white/[0.04] !border-white/[0.08] hover:!border-white/[0.2] !rounded-lg !px-2.5 !py-1.5 !text-xs !font-mono text-zinc-300 hover:text-white"
           label="CLI"
+          eventMeta={{ block: slug, action: "cli_command", source: "list" }}
         />
 
         <button
           onClick={() => {
-            try { track("inspect_block", { block: slug, source: "list" }); } catch {}
+            trackEvent("inspect_block", { block: slug, source: "list" });
             onInspect(block);
           }}
           className={cn(

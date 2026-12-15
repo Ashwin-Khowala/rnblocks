@@ -2,11 +2,14 @@
 
 import React, { useState } from "react";
 import { DeviceFrame } from "./DeviceFrame";
+import { PreviewErrorBoundary } from "./PreviewErrorBoundary";
 import { Moon, Sun, Smartphone, Monitor } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { trackEvent } from "@/lib/analytics";
 
 interface LiveBlockPreviewProps {
   Component: React.ComponentType;
+  slug?: string;
   title?: string;
   type?: "block" | "screen";
   defaultMode?: "device" | "expanded";
@@ -15,6 +18,7 @@ interface LiveBlockPreviewProps {
 
 export function LiveBlockPreview({
   Component,
+  slug,
   title,
   type = "block",
   defaultMode,
@@ -23,6 +27,28 @@ export function LiveBlockPreview({
   const initialMode = defaultMode || (type === "screen" ? "device" : "expanded");
   const [theme, setTheme] = useState<"dark" | "light">("dark");
   const [mode, setMode] = useState<"device" | "expanded">(initialMode);
+  const blockId = slug || title || "unknown";
+
+  const handleModeChange = (nextMode: "device" | "expanded") => {
+    setMode(nextMode);
+    trackEvent("preview_interaction", {
+      block: blockId,
+      action: "mode_change",
+      mode: nextMode,
+      theme,
+    });
+  };
+
+  const handleThemeChange = () => {
+    const nextTheme = theme === "dark" ? "light" : "dark";
+    setTheme(nextTheme);
+    trackEvent("preview_interaction", {
+      block: blockId,
+      action: "theme_change",
+      mode,
+      theme: nextTheme,
+    });
+  };
 
   return (
     <div
@@ -48,7 +74,7 @@ export function LiveBlockPreview({
           {/* View Mode Toggle */}
           <div className="flex bg-[#101719] border border-[#263238] rounded-[4px] p-0.5">
             <button
-              onClick={() => setMode("device")}
+              onClick={() => handleModeChange("device")}
               className={cn(
                 "inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-[3px] transition-all cursor-pointer",
                 mode === "device"
@@ -61,7 +87,7 @@ export function LiveBlockPreview({
               <span>Mobile</span>
             </button>
             <button
-              onClick={() => setMode("expanded")}
+              onClick={() => handleModeChange("expanded")}
               className={cn(
                 "inline-flex items-center gap-1.5 text-[11px] font-mono px-2.5 py-1 rounded-[3px] transition-all cursor-pointer",
                 mode === "expanded"
@@ -77,7 +103,7 @@ export function LiveBlockPreview({
 
           {/* Theme Toggle */}
           <button
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+            onClick={handleThemeChange}
             className="inline-flex items-center justify-center w-7 h-7 rounded-[4px] bg-[#101719] border border-[#263238] text-[#929da4] hover:text-[#00f5c8] hover:border-[#00f5c8]/40 transition-all cursor-pointer"
             title={`Switch to ${theme === "dark" ? "light" : "dark"} canvas`}
           >
@@ -98,12 +124,16 @@ export function LiveBlockPreview({
         {mode === "device" ? (
           <DeviceFrame theme={theme} width={360} maxHeight={580}>
             <div className="w-full min-h-full">
-              <Component {...({ theme } as any)} />
+              <PreviewErrorBoundary blockSlug={blockId} surface="live_preview">
+                <Component {...({ theme } as any)} />
+              </PreviewErrorBoundary>
             </div>
           </DeviceFrame>
         ) : (
           <div className="max-w-[460px] w-full flex items-center justify-center">
-            <Component {...({ theme } as any)} />
+            <PreviewErrorBoundary blockSlug={blockId} surface="live_preview">
+              <Component {...({ theme } as any)} />
+            </PreviewErrorBoundary>
           </div>
         )}
       </div>

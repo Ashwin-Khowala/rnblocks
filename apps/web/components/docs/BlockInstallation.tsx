@@ -6,6 +6,7 @@ import { CodeViewer } from "@/components/CodeViewer";
 import { CopyButton } from "@/components/CopyButton";
 import { Terminal, Check, Copy } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { trackEvent } from "@/lib/analytics";
 
 type InstallTab = "command" | "manual";
 type PackageManager = "pnpm" | "npm" | "yarn" | "bun";
@@ -53,6 +54,24 @@ export function BlockInstallation({ block }: BlockInstallationProps) {
   const cliCommand = getCliCommand(pkgManager);
   const depsCommand = getDepsCommand(pkgManager);
 
+  const handleTabChange = (tab: InstallTab) => {
+    setActiveTab(tab);
+    trackEvent("install_tab_change", {
+      block: block.slug,
+      tab,
+      packageManager: pkgManager,
+    });
+  };
+
+  const handlePkgManagerChange = (pm: PackageManager, mode: InstallTab) => {
+    setPkgManager(pm);
+    trackEvent("package_manager_select", {
+      block: block.slug,
+      packageManager: pm,
+      tab: mode,
+    });
+  };
+
   return (
     <section id="installation" className="space-y-6 scroll-mt-24">
       <div>
@@ -62,7 +81,7 @@ export function BlockInstallation({ block }: BlockInstallationProps) {
       {/* ── Mode Switcher Tabs: Command | Manual ── */}
       <div className="flex items-center gap-6 border-b border-[#263238] text-xs font-mono">
         <button
-          onClick={() => setActiveTab("command")}
+          onClick={() => handleTabChange("command")}
           className={cn(
             "pb-2 font-bold transition-colors cursor-pointer relative",
             activeTab === "command"
@@ -73,7 +92,7 @@ export function BlockInstallation({ block }: BlockInstallationProps) {
           CLI COMMAND
         </button>
         <button
-          onClick={() => setActiveTab("manual")}
+          onClick={() => handleTabChange("manual")}
           className={cn(
             "pb-2 font-bold transition-colors cursor-pointer relative",
             activeTab === "manual"
@@ -102,7 +121,7 @@ export function BlockInstallation({ block }: BlockInstallationProps) {
                 {(["pnpm", "npm", "yarn", "bun"] as PackageManager[]).map((pm) => (
                   <button
                     key={pm}
-                    onClick={() => setPkgManager(pm)}
+                    onClick={() => handlePkgManagerChange(pm, "command")}
                     className={cn(
                       "transition-colors cursor-pointer pb-0.5",
                       pkgManager === pm
@@ -114,7 +133,17 @@ export function BlockInstallation({ block }: BlockInstallationProps) {
                   </button>
                 ))}
               </div>
-              <CopyButton text={cliCommand} label="Copy" className="shrink-0" />
+              <CopyButton
+                text={cliCommand}
+                label="Copy"
+                className="shrink-0"
+                eventMeta={{
+                  block: block.slug,
+                  action: "cli_command",
+                  source: "installation",
+                  packageManager: pkgManager,
+                }}
+              />
             </div>
 
             {/* Command Text */}
@@ -150,7 +179,7 @@ export function BlockInstallation({ block }: BlockInstallationProps) {
                     {(["pnpm", "npm", "yarn", "bun"] as PackageManager[]).map((pm) => (
                       <button
                         key={pm}
-                        onClick={() => setPkgManager(pm)}
+                        onClick={() => handlePkgManagerChange(pm, "manual")}
                         className={cn(
                           "transition-colors cursor-pointer pb-0.5",
                           pkgManager === pm
@@ -162,7 +191,17 @@ export function BlockInstallation({ block }: BlockInstallationProps) {
                       </button>
                     ))}
                   </div>
-                  <CopyButton text={depsCommand} label="Copy" className="shrink-0" />
+                  <CopyButton
+                    text={depsCommand}
+                    label="Copy"
+                    className="shrink-0"
+                    eventMeta={{
+                      block: block.slug,
+                      action: "deps_command",
+                      source: "installation_manual",
+                      packageManager: pkgManager,
+                    }}
+                  />
                 </div>
 
                 {/* Deps Command Line */}
@@ -194,6 +233,8 @@ export function BlockInstallation({ block }: BlockInstallationProps) {
                 files={block.codeFiles}
                 filename={`components/${block.slug}.tsx`}
                 language="tsx"
+                blockSlug={block.slug}
+                source="installation_manual"
               />
             </div>
           </div>

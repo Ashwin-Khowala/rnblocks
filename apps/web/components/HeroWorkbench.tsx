@@ -3,6 +3,8 @@
 import React, { useState } from "react";
 import { BLOCKS_DATA } from "@/data/blocks";
 import { CadCornerScale } from "./CadCornerScale";
+import { PreviewErrorBoundary } from "./PreviewErrorBoundary";
+import { trackEvent } from "@/lib/analytics";
 
 function AppleIcon({ className = "w-3.5 h-3.5" }: { className?: string }) {
   return (
@@ -233,6 +235,36 @@ export function HeroWorkbench() {
   const [platform, setPlatform] = useState<"android" | "ios">("android");
   const [theme, setTheme] = useState<"dark" | "light">("dark");
 
+  const handleSelectUnit = (slug: string) => {
+    setActiveSlug(slug);
+    trackEvent("workbench_interaction", {
+      action: "select_unit",
+      block: slug,
+      platform,
+      theme,
+    });
+  };
+
+  const handleSelectTheme = (nextTheme: "dark" | "light") => {
+    setTheme(nextTheme);
+    trackEvent("workbench_interaction", {
+      action: "switch_theme",
+      block: activeSlug,
+      platform,
+      theme: nextTheme,
+    });
+  };
+
+  const handleSelectPlatform = (nextPlatform: "android" | "ios") => {
+    setPlatform(nextPlatform);
+    trackEvent("workbench_interaction", {
+      action: "switch_platform",
+      block: activeSlug,
+      platform: nextPlatform,
+      theme,
+    });
+  };
+
   const currentPreset =
     BENCH_PRESETS.find((p) => p.slug === activeSlug) || BENCH_PRESETS[0];
   const mobileSnippetLines = getMobileSnippetLines(currentPreset);
@@ -278,7 +310,7 @@ export function HeroWorkbench() {
                 return (
                   <button
                     key={preset.slug}
-                    onClick={() => setActiveSlug(preset.slug)}
+                    onClick={() => handleSelectUnit(preset.slug)}
                     className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-[4px] font-mono text-[11px] transition-all cursor-pointer whitespace-nowrap border ${
                       isActive
                         ? "bg-[#151d20] text-[#f3f6f5] border-[#00f5c8]/50 shadow-[0_0_12px_rgba(0,245,200,0.15)] font-semibold"
@@ -302,7 +334,7 @@ export function HeroWorkbench() {
             <div className="flex items-center bg-[#101719] border border-[#263238] rounded-[5px] p-0.5">
               <button
                 type="button"
-                onClick={() => setTheme("dark")}
+                onClick={() => handleSelectTheme("dark")}
                 className={`px-2 py-0.5 rounded-[3px] font-mono text-[10.5px] transition-all cursor-pointer ${
                   theme === "dark"
                     ? "bg-[#1b262c] text-[#00f5c8] font-bold shadow-sm"
@@ -314,7 +346,7 @@ export function HeroWorkbench() {
               </button>
               <button
                 type="button"
-                onClick={() => setTheme("light")}
+                onClick={() => handleSelectTheme("light")}
                 className={`px-2 py-0.5 rounded-[3px] font-mono text-[10.5px] transition-all cursor-pointer ${
                   theme === "light"
                     ? "bg-[#1b262c] text-[#00d9ff] font-bold shadow-sm"
@@ -330,7 +362,7 @@ export function HeroWorkbench() {
             <div className="hidden lg:flex items-center bg-[#101719] border border-[#263238] rounded-[5px] p-0.5">
               <button
                 type="button"
-                onClick={() => setPlatform("ios")}
+                onClick={() => handleSelectPlatform("ios")}
                 className={`flex items-center gap-1.5 px-2.5 py-0.5 rounded-[3px] text-[11px] font-mono transition-all cursor-pointer ${
                   platform === "ios"
                     ? "bg-[#1b262c] text-[#f3f6f5] font-semibold"
@@ -343,7 +375,7 @@ export function HeroWorkbench() {
               </button>
               <button
                 type="button"
-                onClick={() => setPlatform("android")}
+                onClick={() => handleSelectPlatform("android")}
                 className={`flex items-center gap-1.5 px-2.5 py-0.5 rounded-[3px] text-[11px] font-mono transition-all cursor-pointer ${
                   platform === "android"
                     ? "bg-[#00f5c8]/15 text-[#00f5c8] font-semibold border border-[#00f5c8]/30 shadow-sm"
@@ -462,14 +494,16 @@ export function HeroWorkbench() {
 
                 {/* Real Live Component */}
                 <div className="w-full">
-                  <ActiveComponent
-                    key={`${activeSlug}-${platform}-${theme}-desktop`}
-                    {...({
-                      theme: theme,
-                      accentColor: currentPreset.accent,
-                      showLiveBadge: false,
-                    } as any)}
-                  />
+                  <PreviewErrorBoundary blockSlug={activeSlug} surface="workbench">
+                    <ActiveComponent
+                      key={`${activeSlug}-${platform}-${theme}-desktop`}
+                      {...({
+                        theme: theme,
+                        accentColor: currentPreset.accent,
+                        showLiveBadge: false,
+                      } as any)}
+                    />
+                  </PreviewErrorBoundary>
                 </div>
               </div>
 
@@ -530,7 +564,7 @@ export function HeroWorkbench() {
             <div className="inline-flex items-center gap-1 bg-[#0b1012] border border-[#263238] rounded-full p-1 shadow-[0_8px_24px_rgba(0,0,0,0.9),0_0_12px_rgba(0,245,200,0.15)]">
               <button
                 type="button"
-                onClick={() => setPlatform("ios")}
+                onClick={() => handleSelectPlatform("ios")}
                 className={`flex items-center justify-center w-7 h-7 rounded-full transition-all cursor-pointer ${
                   platform === "ios"
                     ? "bg-[#222a2e] text-white shadow-sm"
@@ -543,7 +577,7 @@ export function HeroWorkbench() {
               </button>
               <button
                 type="button"
-                onClick={() => setPlatform("android")}
+                onClick={() => handleSelectPlatform("android")}
                 className={`flex items-center justify-center w-7 h-7 rounded-full transition-all cursor-pointer ${
                   platform === "android"
                     ? "bg-[#00f5c8]/20 text-[#00f5c8] shadow-sm"
@@ -612,14 +646,16 @@ export function HeroWorkbench() {
 
               {/* Real Live Component */}
               <div className="w-full">
-                <ActiveComponent
-                  key={`${activeSlug}-${platform}-${theme}-mobile`}
-                  {...({
-                    theme: theme,
-                    accentColor: currentPreset.accent,
-                    showLiveBadge: false,
-                  } as any)}
-                />
+                <PreviewErrorBoundary blockSlug={activeSlug} surface="workbench">
+                  <ActiveComponent
+                    key={`${activeSlug}-${platform}-${theme}-mobile`}
+                    {...({
+                      theme: theme,
+                      accentColor: currentPreset.accent,
+                      showLiveBadge: false,
+                    } as any)}
+                  />
+                </PreviewErrorBoundary>
               </div>
             </div>
 

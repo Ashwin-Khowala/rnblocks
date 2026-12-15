@@ -17,14 +17,28 @@ import {
   Boxes,
 } from "lucide-react";
 import { GitHubIcon } from "@/components/icons/GitHubIcon";
+import { trackError, trackEvent } from "@/lib/analytics";
 
 export default function ContributePage() {
   const [copiedCmd, setCopiedCmd] = useState<string | null>(null);
 
-  const copyToClipboard = (text: string, id: string) => {
-    navigator.clipboard.writeText(text);
-    setCopiedCmd(id);
-    setTimeout(() => setCopiedCmd(null), 2000);
+  const copyToClipboard = async (text: string, id: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedCmd(id);
+      trackEvent("copy_code", {
+        action: "contribute_command",
+        source: "contribute",
+        label: id,
+        command: text.slice(0, 120),
+      });
+      setTimeout(() => setCopiedCmd(null), 2000);
+    } catch (err) {
+      trackError("clipboard_error", {
+        source: "contribute",
+        message: err instanceof Error ? err.message : "Clipboard write failed",
+      });
+    }
   };
 
   const wishlist = [

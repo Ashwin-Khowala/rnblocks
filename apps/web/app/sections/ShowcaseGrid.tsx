@@ -6,6 +6,7 @@ import { BLOCKS_DATA, BlockItem } from "@/data/blocks";
 import { BlockCard } from "@/components/BlockCard";
 import { CadCornerScale, ShowcaseBackground, ScrollReveal } from "@/components";
 import { NextIcon } from "@/components/icons";
+import { trackEvent } from "@/lib/analytics";
 
 const FEATURED_SLUGS = [
   "trend-chart",
@@ -131,7 +132,15 @@ export function ShowcaseGrid() {
                 {categories.map((cat) => (
                   <button
                     key={cat.id}
-                    onClick={() => setSelectedFilter(cat.id)}
+                    onClick={() => {
+                      setSelectedFilter(cat.id);
+                      trackEvent("filter_blocks", {
+                        source: "showcase_grid",
+                        action: "category",
+                        category: cat.id,
+                        resultCount: cat.count,
+                      });
+                    }}
                     className={`px-3 py-1.5 rounded-[4px] text-[11px] font-mono font-semibold transition-all cursor-pointer whitespace-nowrap flex items-center gap-1.5 ${
                       selectedFilter === cat.id
                         ? "bg-[#151d20] text-[#00f5c8] border border-[#00f5c8]/40 shadow-[0_0_10px_rgba(0,245,200,0.15)]"
@@ -199,7 +208,16 @@ export function ShowcaseGrid() {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-3.5">
             {selectedFilter === "all" && (
               <button
-                onClick={() => setIsExpanded((prev) => !prev)}
+                onClick={() =>
+                  setIsExpanded((prev) => {
+                    const next = !prev;
+                    trackEvent("showcase_expand_toggle", {
+                      expanded: next,
+                      totalBlocks: BLOCKS_DATA.length,
+                    });
+                    return next;
+                  })
+                }
                 className="inline-flex items-center gap-2 px-4 py-2.5 rounded-[6px] text-[12px] font-mono font-bold text-[#f3f6f5] bg-[#0b1012] border border-[#263238] hover:border-[#00f5c8]/40 hover:text-[#00f5c8] transition-all cursor-pointer shadow-[0_4px_16px_rgba(0,0,0,0.5)]"
               >
                 <span className="w-1.5 h-1.5 rounded-[1px] bg-[#00f5c8]" />

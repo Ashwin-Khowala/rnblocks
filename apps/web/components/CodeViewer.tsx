@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { CopyButton } from "./CopyButton";
 import { FileCode, Files } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { trackEvent } from "@/lib/analytics";
 
 export interface CodeViewerFile {
   path: string;
@@ -16,6 +17,8 @@ interface CodeViewerProps {
   files?: CodeViewerFile[];
   language?: string;
   className?: string;
+  blockSlug?: string;
+  source?: string;
 }
 
 // Tokenizing patterns for JSX/TSX syntax highlighting
@@ -144,6 +147,8 @@ export function CodeViewer({
   files,
   language = "tsx",
   className,
+  blockSlug,
+  source,
 }: CodeViewerProps) {
   // Normalize file list: support both single-file (legacy) and multi-file structures
   const fileList: CodeViewerFile[] = useMemo(() => {
@@ -176,6 +181,16 @@ export function CodeViewer({
 
   const hasMultipleFiles = fileList.length > 1;
 
+  const handleSelectFile = (path: string) => {
+    setActivePath(path);
+    const fName = path.split("/").pop() || path;
+    trackEvent("code_viewer_file_select", {
+      block: blockSlug || filename,
+      file: fName,
+      source: source || "code_viewer",
+    });
+  };
+
   return (
     <div
       className={cn(
@@ -202,7 +217,16 @@ export function CodeViewer({
           <span className="hidden xs:inline-block text-[10px] text-[#00d9ff] font-bold tracking-wider bg-[#101719] border border-[#263238] px-2 py-0.5 rounded-[3px] uppercase">
             {currentLang}
           </span>
-          <CopyButton text={currentFile.content} label="Copy" />
+          <CopyButton
+            text={currentFile.content}
+            label="Copy"
+            eventMeta={{
+              block: blockSlug,
+              action: source === "usage" ? "usage_snippet" : "source_file",
+              file: currentFileName,
+              source: source || "code_viewer",
+            }}
+          />
         </div>
       </div>
 
@@ -215,7 +239,7 @@ export function CodeViewer({
             return (
               <button
                 key={f.path}
-                onClick={() => setActivePath(f.path)}
+                onClick={() => handleSelectFile(f.path)}
                 className={cn(
                   "shrink-0 flex items-center gap-1.5 px-2.5 py-1.5 rounded-[3px] text-xs font-mono transition-colors cursor-pointer",
                   isActive
@@ -248,7 +272,7 @@ export function CodeViewer({
                 return (
                   <button
                     key={f.path}
-                    onClick={() => setActivePath(f.path)}
+                    onClick={() => handleSelectFile(f.path)}
                     className={cn(
                       "w-full flex items-center justify-between px-2.5 py-1.5 rounded-[3px] text-xs font-mono transition-all text-left cursor-pointer",
                       isActive

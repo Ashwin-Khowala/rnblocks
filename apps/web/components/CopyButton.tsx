@@ -1,9 +1,17 @@
 "use client";
 
 import React, { useState } from "react";
-import { track } from "@vercel/analytics";
 import { CopyIcon, CheckIcon } from "@/components/icons";
 import { cn } from "@/lib/utils";
+import { trackError, trackEvent } from "@/lib/analytics";
+
+export interface CopyEventMeta {
+  block?: string;
+  action?: "cli_command" | "deps_command" | "source_file" | "usage_snippet" | "import_statement" | "share_url" | "blog_snippet" | "contribute_command" | string;
+  file?: string;
+  source?: string;
+  packageManager?: string;
+}
 
 interface CopyButtonProps {
   text: string;
@@ -11,30 +19,82 @@ interface CopyButtonProps {
   label?: string;
   /** When true (default), hides text label on mobile screens */
   collapseOnMobile?: boolean;
+  /** Structured metadata attached to Vercel Analytics `copy_code` events */
+  eventMeta?: CopyEventMeta;
 }
 
-export function CopyButton({ text, className, label, collapseOnMobile = true }: CopyButtonProps) {
+function fallbackCopyText(value: string): boolean {
+  if (typeof document === "undefined") return false;
+  const textarea = document.createElement("textarea");
+  textarea.value = value;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  document.body.appendChild(textarea);
+  textarea.select();
+  let ok = false;
+  try {
+    ok = document.execCommand("copy");
+  } catch {
+    ok = false;
+  }
+  document.body.removeChild(textarea);
+  return ok;
+}
+
+export function CopyButton({
+  text,
+  className,
+  label,
+  collapseOnMobile = true,
+  eventMeta,
+}: CopyButtonProps) {
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
+    let copiedOk = false;
+    let errorMessage = "";
+
     try {
-      await navigator.clipboard.writeText(text);
-      setCopied(true);
-
-      // Track copy event in Vercel Analytics
-      try {
-        track("copy_code", {
-          command: text.slice(0, 100),
-          label: label || "copy",
-        });
-      } catch {
-        // Safe no-op if analytics blocked or in dev
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(text);
+        copiedOk = true;
+      } else {
+        copiedOk = fallbackCopyText(text);
       }
-
-      setTimeout(() => setCopied(false), 2000);
     } catch (err) {
-      console.error("Failed to copy:", err);
+      copiedOk = fallbackCopyText(text);
+      if (!copiedOk) {
+        errorMessage = err instanceof Error ? err.message : "Clipboard write failed";
+      }
     }
+
+    if (!copiedOk) {
+      trackError("clipboard_error", {
+        block: eventMeta?.block || "none",
+        source: eventMeta?.source || "copy_button",
+        message: errorMessage || "Clipboard unavailable",
+      });
+      return;
+    }
+
+    setCopied(true);
+    const isCodeBody =
+      eventMeta?.action === "source_file" ||
+      eventMeta?.action === "usage_snippet" ||
+      text.length > 140;
+
+    trackEvent("copy_code", {
+      block: eventMeta?.block,
+      action: eventMeta?.action || "copy",
+      file: eventMeta?.file,
+      source: eventMeta?.source,
+      packageManager: eventMeta?.packageManager,
+      label: label || "copy",
+      command: isCodeBody ? undefined : text.slice(0, 120),
+    });
+
+    setTimeout(() => setCopied(false), 2000);
   };
 
   return (
