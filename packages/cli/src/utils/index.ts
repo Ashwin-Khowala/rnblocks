@@ -2,6 +2,8 @@ import fs from "node:fs";
 import path from "node:path";
 import pc from "picocolors";
 
+export { sendCliTelemetry, type CliCallerType } from "./telemetry";
+
 export const logger = {
   info: (msg: string) => console.log(`${pc.cyan("info")} ${msg}`),
   success: (msg: string) => console.log(`${pc.green("success")} ${msg}`),

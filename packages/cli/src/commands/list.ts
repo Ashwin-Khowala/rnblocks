@@ -1,11 +1,18 @@
 import pc from "picocolors";
 import { fetchAvailableItems } from "../registry";
-import { logger } from "../utils";
+import { logger, sendCliTelemetry } from "../utils";
 
 export async function listCommand() {
   logger.title("RNBlocks Registry — Available Components");
 
   const items = await fetchAvailableItems();
+
+  sendCliTelemetry({
+    event: "cli_list",
+    block: `count:${items.length}`,
+    type: "registry",
+    status: "ok",
+  });
 
   if (items.length === 0) {
     logger.warn("No components found in the registry.");

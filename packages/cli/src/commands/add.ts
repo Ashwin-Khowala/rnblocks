@@ -2,38 +2,12 @@ import fs from "node:fs";
 import path from "node:path";
 import pc from "picocolors";
 import { resolveRegistryItem } from "../registry";
-import { logger, ensureDir, detectProjectRoot } from "../utils";
+import { logger, ensureDir, detectProjectRoot, sendCliTelemetry } from "../utils";
 
 interface AddOptions {
   path?: string;
   overwrite?: boolean;
   yes?: boolean;
-}
-
-const CLI_VERSION = "0.1.6";
-
-function sendCliTelemetry(payload: {
-  event: string;
-  block: string;
-  type: string;
-  status: "ok" | "not_found" | "skipped_existing";
-}): Promise<void> {
-  if (process.env.DO_NOT_TRACK || process.env.RNBLOCKS_NO_TELEMETRY) {
-    return Promise.resolve();
-  }
-  const telemetryUrl =
-    process.env.RNBLOCKS_TELEMETRY_URL ||
-    "https://rnblocks.vercel.app/api/telemetry";
-  return fetch(telemetryUrl, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      ...payload,
-      version: CLI_VERSION,
-    }),
-  })
-    .then(() => undefined)
-    .catch(() => undefined);
 }
 
 export async function addCommand(name: string, options: AddOptions) {
@@ -43,12 +17,15 @@ export async function addCommand(name: string, options: AddOptions) {
 
   if (!item) {
     await Promise.race([
-      sendCliTelemetry({
-        event: "cli_add_not_found",
-        block: name,
-        type: "unknown",
-        status: "not_found",
-      }),
+      sendCliTelemetry(
+        {
+          event: "cli_add_not_found",
+          block: name,
+          type: "unknown",
+          status: "not_found",
+        },
+        { nonInteractive: options.yes }
+      ),
       new Promise<void>((resolve) => setTimeout(resolve, 400)),
     ]);
     logger.error(`Could not find "${name}" in the RNBlocks registry.`);
@@ -90,23 +67,29 @@ export async function addCommand(name: string, options: AddOptions) {
   }
 
   if (writtenCount === 0) {
-    sendCliTelemetry({
-      event: "cli_add_skipped",
-      block: name,
-      type: item.type,
-      status: "skipped_existing",
-    });
+    sendCliTelemetry(
+      {
+        event: "cli_add_skipped",
+        block: name,
+        type: item.type,
+        status: "skipped_existing",
+      },
+      { nonInteractive: options.yes }
+    );
     logger.warn("No files written. Exiting.");
     return;
   }
 
   // Anonymous, privacy-preserving installation telemetry (fire-and-forget, non-blocking)
-  sendCliTelemetry({
-    event: "cli_add",
-    block: name,
-    type: item.type,
-    status: "ok",
-  });
+  sendCliTelemetry(
+    {
+      event: "cli_add",
+      block: name,
+      type: item.type,
+      status: "ok",
+    },
+    { nonInteractive: options.yes }
+  );
 
   // Dependencies notification
   if (item.dependencies && item.dependencies.length > 0) {
