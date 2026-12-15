@@ -5,6 +5,7 @@ import { BlockItem } from "@/data/blocks";
 import { getShortTitle, getConciseDescription } from "./constants";
 import { GitHubIcon } from "@/components/icons/GitHubIcon";
 import { Terminal, Copy, Check, ChevronDown, Cpu, Layers } from "lucide-react";
+import { trackError, trackEvent } from "@/lib/analytics";
 
 interface BlockHeaderProps {
   block: BlockItem;
@@ -17,21 +18,49 @@ export function BlockHeader({ block }: BlockHeaderProps) {
   const conciseDescription = getConciseDescription(block.slug, block.description);
   const displayTitle = getShortTitle(block.slug, block.title);
 
-  const handleCopyUrl = () => {
+  const handleCopyUrl = async () => {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
-      navigator.clipboard.writeText(window.location.href);
-      setCopied("url");
-      setTimeout(() => setCopied(null), 2000);
-      setDropdownOpen(false);
+      try {
+        await navigator.clipboard.writeText(window.location.href);
+        setCopied("url");
+        trackEvent("copy_code", {
+          block: block.slug,
+          action: "share_url",
+          source: "header",
+        });
+        setTimeout(() => setCopied(null), 2000);
+        setDropdownOpen(false);
+      } catch (err) {
+        trackError("clipboard_error", {
+          block: block.slug,
+          source: "header_url",
+          message: err instanceof Error ? err.message : "Clipboard write failed",
+        });
+      }
     }
   };
 
-  const handleCopyCli = () => {
+  const handleCopyCli = async () => {
     if (typeof navigator !== "undefined" && navigator.clipboard) {
-      navigator.clipboard.writeText(`npx @rnblocks/cli add ${block.slug}`);
-      setCopied("cli");
-      setTimeout(() => setCopied(null), 2000);
-      setDropdownOpen(false);
+      const cmd = `npx @rnblocks/cli add ${block.slug}`;
+      try {
+        await navigator.clipboard.writeText(cmd);
+        setCopied("cli");
+        trackEvent("copy_code", {
+          block: block.slug,
+          action: "cli_command",
+          source: "header",
+          command: cmd,
+        });
+        setTimeout(() => setCopied(null), 2000);
+        setDropdownOpen(false);
+      } catch (err) {
+        trackError("clipboard_error", {
+          block: block.slug,
+          source: "header_cli",
+          message: err instanceof Error ? err.message : "Clipboard write failed",
+        });
+      }
     }
   };
 
@@ -109,6 +138,13 @@ export function BlockHeader({ block }: BlockHeaderProps) {
                 href={`https://github.com/Ashwin-Khowala/rnblocks/tree/master/registry/blocks/${block.slug}`}
                 target="_blank"
                 rel="noopener noreferrer"
+                onClick={() =>
+                  trackEvent("outbound_link_click", {
+                    target: "github_block_source",
+                    block: block.slug,
+                    source: "header_dropdown",
+                  })
+                }
                 className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs text-[#929da4] hover:text-white hover:bg-[#151d20] rounded-[4px] transition-colors text-left cursor-pointer"
               >
                 <GitHubIcon size={13} />

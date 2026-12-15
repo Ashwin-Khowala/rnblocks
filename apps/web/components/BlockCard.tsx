@@ -2,9 +2,10 @@
 
 import React, { useRef, useState, useEffect, useCallback } from "react";
 import Link from "next/link";
-import { track } from "@vercel/analytics";
 import { BlockItem } from "@/data/blocks";
 import { CopyButton } from "./CopyButton";
+import { PreviewErrorBoundary } from "./PreviewErrorBoundary";
+import { trackEvent } from "@/lib/analytics";
 import {
   ArrowUpRightIcon,
   RotateCwIcon,
@@ -86,17 +87,13 @@ export function BlockCard({
     e.stopPropagation();
     setIsReplaying(true);
     setRevealKey((k) => k + 1);
-    try {
-      track("replay_animation", { block: slug });
-    } catch {}
+    trackEvent("replay_animation", { block: slug });
     setTimeout(() => setIsReplaying(false), 800);
   }, [slug]);
 
   const handleInspect = useCallback(() => {
     if (!onInspect) return;
-    try {
-      track("inspect_block", { block: slug, source: "card" });
-    } catch {}
+    trackEvent("inspect_block", { block: slug, source: "card" });
     onInspect(block);
   }, [block, onInspect, slug]);
 
@@ -157,9 +154,11 @@ export function BlockCard({
         >
           <div className="w-full flex justify-center">
             {isVisible ? (
-              /* Component rendered with revealKey key so replay resets enter animation */
-              /* @ts-expect-error Component may optionally take revealKey */
-              <Component key={revealKey} revealKey={revealKey} />
+              <PreviewErrorBoundary blockSlug={slug} surface="card">
+                {/* Component rendered with revealKey key so replay resets enter animation */}
+                {/* @ts-expect-error Component may optionally take revealKey */}
+                <Component key={revealKey} revealKey={revealKey} />
+              </PreviewErrorBoundary>
             ) : (
               <div className="w-full h-[240px] flex flex-col items-center justify-center p-6 text-center select-none" aria-hidden="true">
                 <div className="w-9 h-9 rounded-[4px] border border-[#263238] bg-[#101719] flex items-center justify-center mb-2.5">
@@ -220,6 +219,7 @@ export function BlockCard({
             text={`npx @rnblocks/cli add ${slug}`}
             className="!bg-[#101719] !border-[#263238] hover:!border-[#00f5c8]/50 hover:!bg-[#151d20] !rounded-[4px] !px-2.5 !py-1 !font-mono !text-[10.5px] !text-[#f3f6f5] shadow-sm"
             label="CLI"
+            eventMeta={{ block: slug, action: "cli_command", source: "card" }}
           />
           <Link
             href={`/blocks/${slug}`}

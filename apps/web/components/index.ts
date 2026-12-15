@@ -13,3 +13,5 @@ export * from "./CadCornerScale";
 export * from "./SiteGridBackground";
 export * from "./ScrollReveal";
 export * from "./section-backgrounds";
+export * from "./ClientTelemetryMonitor";
+export * from "./PreviewErrorBoundary";

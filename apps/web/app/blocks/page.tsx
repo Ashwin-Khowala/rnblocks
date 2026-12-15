@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useMemo, useCallback } from "react";
+import React, { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import { BLOCKS_DATA, BlockItem } from "@/data/blocks";
+import { trackEvent } from "@/lib/analytics";
 import {
   BlocksSidebar,
   BlockInspector,
@@ -90,10 +91,64 @@ export default function BlocksGalleryPage() {
   }, [selectedCategory, selectedFeature, searchQuery]);
 
   const resetFilters = useCallback(() => {
+    trackEvent("filter_blocks", {
+      source: "blocks_gallery",
+      action: "reset",
+      category: selectedCategory,
+      feature: selectedFeature,
+      resultCount: filteredBlocks.length,
+    });
     setSelectedCategory("all");
     setSelectedFeature("all");
     setSearchQuery("");
-  }, []);
+  }, [selectedCategory, selectedFeature, filteredBlocks.length]);
+
+  const lastTrackedQueryRef = useRef<string>("");
+  useEffect(() => {
+    const trimmed = searchQuery.trim();
+    if (trimmed.length < 2) return;
+    const timer = setTimeout(() => {
+      const signature = `${trimmed.toLowerCase()}|${selectedCategory}|${selectedFeature}|${filteredBlocks.length}`;
+      if (lastTrackedQueryRef.current === signature) return;
+      lastTrackedQueryRef.current = signature;
+
+      trackEvent("search_blocks", {
+        query: trimmed.toLowerCase(),
+        resultCount: filteredBlocks.length,
+        category: selectedCategory,
+        feature: selectedFeature,
+      });
+
+      if (filteredBlocks.length === 0) {
+        trackEvent("empty_search_result", {
+          query: trimmed.toLowerCase(),
+          category: selectedCategory,
+          feature: selectedFeature,
+        });
+      }
+    }, 600);
+    return () => clearTimeout(timer);
+  }, [searchQuery, selectedCategory, selectedFeature, filteredBlocks.length]);
+
+  const handleSelectCategory = useCallback((cat: string) => {
+    setSelectedCategory(cat);
+    trackEvent("filter_blocks", {
+      source: "blocks_sidebar",
+      action: "category",
+      category: cat,
+      feature: selectedFeature,
+    });
+  }, [selectedFeature]);
+
+  const handleSelectFeature = useCallback((feat: FeatureFilter) => {
+    setSelectedFeature(feat);
+    trackEvent("filter_blocks", {
+      source: "blocks_sidebar",
+      action: "feature",
+      category: selectedCategory,
+      feature: feat,
+    });
+  }, [selectedCategory]);
 
   const handleInspect = useCallback((block: BlockItem) => {
     setInspectedBlock(block);
@@ -175,9 +230,9 @@ export default function BlocksGalleryPage() {
           <BlocksSidebar
             blocks={BLOCKS_DATA}
             selectedCategory={selectedCategory}
-            onSelectCategory={setSelectedCategory}
+            onSelectCategory={handleSelectCategory}
             selectedFeature={selectedFeature}
-            onSelectFeature={setSelectedFeature}
+            onSelectFeature={handleSelectFeature}
             isOpenMobile={isMobileSidebarOpen}
             onCloseMobile={() => setIsMobileSidebarOpen(false)}
           />

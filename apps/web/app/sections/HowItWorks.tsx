@@ -3,15 +3,30 @@
 import React, { useState } from "react";
 import { Copy, CheckCheck, Terminal } from "lucide-react";
 import { WorkflowBackground, ScrollReveal } from "@/components";
+import { trackError, trackEvent } from "@/lib/analytics";
 
 export function HowItWorks() {
   const [copied, setCopied] = useState(false);
   const sampleCli = "npx @rnblocks/cli add trend-chart";
 
-  const handleCopy = () => {
-    navigator.clipboard.writeText(sampleCli);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(sampleCli);
+      setCopied(true);
+      trackEvent("copy_code", {
+        block: "trend-chart",
+        action: "cli_command",
+        source: "how_it_works",
+        command: sampleCli,
+      });
+      setTimeout(() => setCopied(false), 2000);
+    } catch (err) {
+      trackError("clipboard_error", {
+        block: "trend-chart",
+        source: "how_it_works",
+        message: err instanceof Error ? err.message : "Clipboard write failed",
+      });
+    }
   };
 
   const steps = [

@@ -29,6 +29,7 @@ import {
   ChevronLeft,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { trackEvent } from "@/lib/analytics";
 
 export default function BlockDetailPage() {
   const params = useParams();
@@ -38,6 +39,29 @@ export default function BlockDetailPage() {
 
   const [activeTab, setActiveTab] = useState<"preview" | "code">("preview");
   const [activeSection, setActiveSection] = useState<string>("preview");
+
+  useEffect(() => {
+    if (!slug) return;
+    if (!block) {
+      trackEvent("block_not_found", { slug });
+      return;
+    }
+    trackEvent("view_block", {
+      block: block.slug,
+      category: block.category,
+      hasDocs: Boolean(blockDoc),
+    });
+  }, [slug, block, blockDoc]);
+
+  const handleTabSwitch = (tab: "preview" | "code") => {
+    setActiveTab(tab);
+    if (block) {
+      trackEvent("switch_block_tab", {
+        block: block.slug,
+        tab,
+      });
+    }
+  };
 
   // Current block index for Next/Previous pagination
   const currentIndex = BLOCKS_DATA.findIndex((b) => b.slug === slug);
@@ -143,7 +167,7 @@ export default function Screen() {
                   {/* View Switcher: Preview / Code */}
                   <div className="flex bg-[#0b1012] border border-[#263238] p-0.5 rounded-[4px]">
                     <button
-                      onClick={() => setActiveTab("preview")}
+                      onClick={() => handleTabSwitch("preview")}
                       className={cn(
                         "inline-flex items-center gap-1.5 text-xs font-mono px-3 py-1 rounded-[3px] transition-colors cursor-pointer",
                         activeTab === "preview"
@@ -155,7 +179,7 @@ export default function Screen() {
                       <span>Stage</span>
                     </button>
                     <button
-                      onClick={() => setActiveTab("code")}
+                      onClick={() => handleTabSwitch("code")}
                       className={cn(
                         "inline-flex items-center gap-1.5 text-xs font-mono px-3 py-1 rounded-[3px] transition-colors cursor-pointer",
                         activeTab === "code"
@@ -173,6 +197,13 @@ export default function Screen() {
                     href={`https://github.com/Ashwin-Khowala/rnblocks/tree/master/registry/blocks/${block.slug}`}
                     target="_blank"
                     rel="noopener noreferrer"
+                    onClick={() =>
+                      trackEvent("outbound_link_click", {
+                        target: "github_block_source",
+                        block: block.slug,
+                        source: "stage_bar",
+                      })
+                    }
                     className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-[4px] bg-[#0b1012] hover:bg-[#151d20] border border-[#263238] hover:border-[#00d9ff]/40 text-xs font-mono text-[#929da4] hover:text-[#00d9ff] transition-colors"
                   >
                     <GitHubIcon size={12} />
@@ -186,6 +217,7 @@ export default function Screen() {
                 {activeTab === "preview" ? (
                   <LiveBlockPreview
                     Component={block.Component}
+                    slug={block.slug}
                     title={block.title}
                     type={block.type}
                   />
@@ -195,6 +227,8 @@ export default function Screen() {
                     files={block.codeFiles}
                     filename={`components/${block.slug}.tsx`}
                     language="tsx"
+                    blockSlug={block.slug}
+                    source="stage_source"
                   />
                 )}
               </div>
@@ -215,13 +249,24 @@ export default function Screen() {
                     Drop this code into your screen or view:
                   </p>
                 </div>
-                <CopyButton text={usageSnippet} label="Copy Usage" className="hidden sm:inline-flex" />
+                <CopyButton
+                  text={usageSnippet}
+                  label="Copy Usage"
+                  className="hidden sm:inline-flex"
+                  eventMeta={{
+                    block: block.slug,
+                    action: "usage_snippet",
+                    source: "usage_header",
+                  }}
+                />
               </div>
 
               <CodeViewer
                 code={usageSnippet}
                 filename={`screens/${block.slug}-example.tsx`}
                 language="tsx"
+                blockSlug={block.slug}
+                source="usage"
               />
             </section>
 

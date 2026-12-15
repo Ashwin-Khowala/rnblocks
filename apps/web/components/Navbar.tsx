@@ -13,6 +13,7 @@ import {
   ArrowUpRightIcon,
 } from "./icons";
 import { cn } from "@/lib/utils";
+import { trackEvent } from "@/lib/analytics";
 
 export function Navbar() {
   const pathname = usePathname();
@@ -56,7 +57,7 @@ export function Navbar() {
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
-        handleSearchClick();
+        handleSearchClick("shortcut");
       }
       if (e.key === "Escape" && mobileMenuOpen) {
         setMobileMenuOpen(false);
@@ -78,7 +79,13 @@ export function Navbar() {
     };
   }, [mobileMenuOpen]);
 
-  const handleSearchClick = () => {
+  const handleSearchClick = (
+    trigger: "shortcut" | "button_desktop" | "button_mobile" = "button_desktop"
+  ) => {
+    trackEvent("open_search_shortcut", {
+      trigger,
+      fromPath: pathname || "/",
+    });
     if (pathname === "/blocks") {
       const existingInput = document.querySelector<HTMLInputElement>("input[type='text']");
       if (existingInput) {
@@ -163,7 +170,7 @@ export function Navbar() {
           <button
             type="button"
             className="hidden lg:inline-flex items-center gap-2.5 h-8 px-3 bg-[#101719] hover:bg-[#151d20] border border-[#263238] hover:border-[#00f5c8]/40 rounded-[6px] text-[#929da4] hover:text-[#f3f6f5] text-xs cursor-pointer transition-all duration-150 select-none font-mono"
-            onClick={handleSearchClick}
+            onClick={() => handleSearchClick("button_desktop")}
             aria-label="Search blocks (Ctrl+K)"
           >
             <SearchIcon size={13} className="text-[#00f5c8]" />
@@ -180,6 +187,12 @@ export function Navbar() {
             href="https://github.com/Ashwin-Khowala/rnblocks"
             target="_blank"
             rel="noopener noreferrer"
+            onClick={() =>
+              trackEvent("outbound_link_click", {
+                target: "github_repo",
+                source: "navbar_desktop",
+              })
+            }
             className="inline-flex items-center gap-2 h-8 px-2.5 rounded-[6px] bg-[#101719] border border-[#263238] hover:border-[#00d9ff]/50 text-[#f3f6f5] hover:text-[#00d9ff] transition-all duration-150 select-none font-mono text-[11px]"
             title="RNBlocks on GitHub"
             aria-label={starCount !== null ? `GitHub repository - ${starCount} stars` : "GitHub repository"}
@@ -223,7 +236,7 @@ export function Navbar() {
               className="flex items-center justify-between w-full h-[38px] px-3 bg-[#101719] border border-[#263238] rounded-[6px] text-[#929da4] text-xs mb-3 cursor-pointer font-mono"
               onClick={() => {
                 setMobileMenuOpen(false);
-                handleSearchClick();
+                handleSearchClick("button_mobile");
               }}
             >
               <div className="flex items-center gap-2">

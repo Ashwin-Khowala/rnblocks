@@ -15,6 +15,7 @@ import {
   CheckCircleIcon,
 } from "@/components/icons";
 import { cn } from "@/lib/utils";
+import { trackEvent } from "@/lib/analytics";
 
 interface BlockInspectorProps {
   block: BlockItem | null;
@@ -32,6 +33,17 @@ export function BlockInspector({
   isFloatingDrawer = false,
 }: BlockInspectorProps) {
   const [activeTab, setActiveTab] = useState<InspectorTab>("cli");
+
+  const handleTabChange = (tab: InspectorTab) => {
+    setActiveTab(tab);
+    if (block) {
+      trackEvent("inspector_action", {
+        block: block.slug,
+        action: "tab_change",
+        tab,
+      });
+    }
+  };
 
   if (!block) return null;
 
@@ -63,6 +75,13 @@ export function BlockInspector({
           <div className="flex items-center gap-1 shrink-0">
             <Link
               href={`/blocks/${block.slug}`}
+              onClick={() =>
+                trackEvent("inspector_action", {
+                  block: block.slug,
+                  action: "open_full_docs",
+                  tab: activeTab,
+                })
+              }
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium text-zinc-300 hover:text-white bg-white/[0.05] hover:bg-white/[0.1] border border-white/[0.08] transition-colors"
               title="Open dedicated block docs"
             >
@@ -70,7 +89,14 @@ export function BlockInspector({
               <ArrowUpRightIcon size={12} />
             </Link>
             <button
-              onClick={onClose}
+              onClick={() => {
+                trackEvent("inspector_action", {
+                  block: block.slug,
+                  action: "close",
+                  tab: activeTab,
+                });
+                onClose();
+              }}
               className="p-1.5 rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.08] transition-colors cursor-pointer"
               aria-label="Close inspector"
             >
@@ -86,7 +112,7 @@ export function BlockInspector({
         {/* Tab Switcher */}
         <div className="flex items-center gap-1 mt-4 p-1 rounded-xl bg-[#040406] border border-white/[0.06]">
           <button
-            onClick={() => setActiveTab("cli")}
+            onClick={() => handleTabChange("cli")}
             className={cn(
               "flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-medium transition-all duration-150 cursor-pointer",
               activeTab === "cli"
@@ -98,7 +124,7 @@ export function BlockInspector({
             <span>Install</span>
           </button>
           <button
-            onClick={() => setActiveTab("code")}
+            onClick={() => handleTabChange("code")}
             className={cn(
               "flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-medium transition-all duration-150 cursor-pointer",
               activeTab === "code"
@@ -110,7 +136,7 @@ export function BlockInspector({
             <span>Usage</span>
           </button>
           <button
-            onClick={() => setActiveTab("props")}
+            onClick={() => handleTabChange("props")}
             className={cn(
               "flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-medium transition-all duration-150 cursor-pointer",
               activeTab === "props"
@@ -122,7 +148,7 @@ export function BlockInspector({
             <span>Props</span>
           </button>
           <button
-            onClick={() => setActiveTab("motion")}
+            onClick={() => handleTabChange("motion")}
             className={cn(
               "flex-1 flex items-center justify-center gap-1.5 py-1.5 px-2 rounded-lg text-xs font-medium transition-all duration-150 cursor-pointer",
               activeTab === "motion"
@@ -152,6 +178,7 @@ export function BlockInspector({
                 <CopyButton
                   text={`npx @rnblocks/cli add ${block.slug}`}
                   className="shrink-0"
+                  eventMeta={{ block: block.slug, action: "cli_command", source: "inspector" }}
                 />
               </div>
             </div>
@@ -193,6 +220,7 @@ export function BlockInspector({
                 <CopyButton
                   text={`import ${pascalName} from "@/components/rnblocks/${block.slug}";`}
                   className="shrink-0"
+                  eventMeta={{ block: block.slug, action: "import_statement", source: "inspector" }}
                 />
               </div>
             </div>
@@ -207,7 +235,11 @@ export function BlockInspector({
                 Example Usage
               </span>
               {doc?.usageCode && (
-                <CopyButton text={doc.usageCode} label="Copy Code" />
+                <CopyButton
+                  text={doc.usageCode}
+                  label="Copy Code"
+                  eventMeta={{ block: block.slug, action: "usage_snippet", source: "inspector" }}
+                />
               )}
             </div>
             <div className="rounded-xl bg-[#030305] border border-white/[0.08] p-3 overflow-x-auto no-scrollbar font-mono text-[11px] leading-relaxed text-zinc-300 max-h-[360px]">
