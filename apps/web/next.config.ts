@@ -2,7 +2,7 @@ import type { NextConfig } from "next";
 import path from "node:path";
 
 const posthogRegion =
-  process.env.NEXT_PUBLIC_POSTHOG_REGION === "eu" ? "eu" : "us";
+  process.env.NEXT_PUBLIC_POSTHOG_REGION === "us" ? "us" : "eu";
 const posthogIngestHost = `https://${posthogRegion}.i.posthog.com`;
 const posthogAssetsHost = `https://${posthogRegion}-assets.i.posthog.com`;
 
@@ -36,13 +36,13 @@ const nextConfig: NextConfig = {
     },
   },
   async rewrites() {
-    const endpointRewrites: ReadonlyArray<readonly [string, string]> = [
-      ["/m", "/i/v0/e"],
-      ["/cfg", "/array"],
-      ["/f", "/flags"],
-      ["/d", "/decide"],
-      ["/p", "/e"],
-      ["/r", "/s"],
+    const endpointRewrites: ReadonlyArray<readonly [string, string, string]> = [
+      ["/cfg", "/array", posthogAssetsHost],
+      ["/m", "/i/v0/e", posthogIngestHost],
+      ["/f", "/flags", posthogIngestHost],
+      ["/d", "/decide", posthogIngestHost],
+      ["/p", "/e", posthogIngestHost],
+      ["/r", "/s", posthogIngestHost],
     ];
 
     return [
@@ -50,14 +50,18 @@ const nextConfig: NextConfig = {
         source: "/rnb-v1/static/:path*",
         destination: `${posthogAssetsHost}/static/:path*`,
       },
-      ...endpointRewrites.flatMap(([alias, target]) => [
+      {
+        source: "/rnb-v1/array/:path*",
+        destination: `${posthogAssetsHost}/array/:path*`,
+      },
+      ...endpointRewrites.flatMap(([alias, target, host]) => [
         {
           source: `/rnb-v1${alias}`,
-          destination: `${posthogIngestHost}${target}/`,
+          destination: `${host}${target}/`,
         },
         {
           source: `/rnb-v1${alias}/:path*`,
-          destination: `${posthogIngestHost}${target}/:path*`,
+          destination: `${host}${target}/:path*`,
         },
       ]),
       {

@@ -18,7 +18,7 @@ export function proxy(request: NextRequest, event: NextFetchEvent) {
 
     const trackingPromise = captureServerEvent(
       "ai_agent_page_fetch",
-      `agent:${classification.agentName}`,
+      crypto.randomUUID(),
       {
         path: pathname,
         block: blockMatch?.[1],
