@@ -1,6 +1,6 @@
-import { NextRequest, NextResponse } from "next/server";
+import { after, NextRequest, NextResponse } from "next/server";
 import { REGISTRY_DATA } from "@/data/registry-data";
-import { captureServerEvent, classifyAgentRequest } from "@/lib/posthog-server";
+import { captureRegistryApiFetch } from "@/lib/posthog-server";
 
 export async function GET(
   request: NextRequest,
@@ -10,23 +10,13 @@ export async function GET(
     const { slug } = await context.params;
     const item = REGISTRY_DATA.find((b) => b.slug === slug);
 
-    const ua = request.headers.get("user-agent");
-    const accept = request.headers.get("accept");
-    const classification = classifyAgentRequest(ua, accept);
-
-    await captureServerEvent(
-      "registry_api_fetch",
-      classification.isAgent ? `agent:${classification.agentName}` : "api-client",
-      {
+    after(async () => {
+      await captureRegistryApiFetch(request.headers, {
         endpoint: "/api/registry/[slug]",
         block: slug,
         status: item ? 200 : 404,
-        isAgent: classification.isAgent,
-        agentCategory: classification.agentCategory,
-        agentName: classification.agentName,
-        $lib: "rnblocks-api",
-      }
-    );
+      });
+    });
 
     if (!item) {
       return NextResponse.json(

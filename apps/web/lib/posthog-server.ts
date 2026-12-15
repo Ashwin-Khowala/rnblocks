@@ -104,7 +104,7 @@ export async function captureServerEvent(
   }
 
   const posthogRegion =
-    process.env.NEXT_PUBLIC_POSTHOG_REGION === "eu" ? "eu" : "us";
+    process.env.NEXT_PUBLIC_POSTHOG_REGION === "us" ? "us" : "eu";
 
   const cleanProps: Record<string, string | number | boolean | null> = {};
   for (const [key, value] of Object.entries(properties)) {
@@ -115,10 +115,14 @@ export async function captureServerEvent(
         : value;
   }
 
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 3000);
+
   try {
-    await fetch(`https://${posthogRegion}.i.posthog.com/capture/`, {
+    const response = await fetch(`https://${posthogRegion}.i.posthog.com/capture/`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      signal: controller.signal,
       body: JSON.stringify({
         api_key: posthogKey,
         event: eventName,
@@ -129,7 +133,39 @@ export async function captureServerEvent(
         },
       }),
     });
+
+    if (!response.ok) {
+      console.warn(`PostHog ingestion failed: HTTP ${response.status}`);
+    }
   } catch {
-    // Non-blocking telemetry: ignore transient network errors
+    // Non-blocking telemetry: ignore transient network errors and timeouts
+  } finally {
+    clearTimeout(timeout);
   }
+}
+
+export async function captureRegistryApiFetch(
+  headers: Headers,
+  meta: {
+    endpoint: string;
+    status: number;
+    block?: string;
+    itemCount?: number;
+  }
+): Promise<void> {
+  const classification = classifyAgentRequest(
+    headers.get("user-agent"),
+    headers.get("accept")
+  );
+
+  await captureServerEvent("registry_api_fetch", crypto.randomUUID(), {
+    endpoint: meta.endpoint,
+    status: meta.status,
+    block: meta.block,
+    itemCount: meta.itemCount,
+    isAgent: classification.isAgent,
+    agentCategory: classification.agentCategory,
+    agentName: classification.agentName,
+    $lib: "rnblocks-api",
+  });
 }

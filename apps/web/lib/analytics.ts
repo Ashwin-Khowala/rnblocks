@@ -91,7 +91,7 @@ export function ensurePostHogInitialized(): boolean {
 
   posthogInitialized = true;
   const region =
-    process.env.NEXT_PUBLIC_POSTHOG_REGION === "eu" ? "eu" : "us";
+    process.env.NEXT_PUBLIC_POSTHOG_REGION === "us" ? "us" : "eu";
   const uiHost =
     process.env.NEXT_PUBLIC_POSTHOG_UI_HOST ||
     `https://${region}.posthog.com`;
