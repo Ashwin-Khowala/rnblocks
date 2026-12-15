@@ -3,6 +3,9 @@
     "playwright": {
       "command": "npx",
       "args": ["-y", "@executeautomation/playwright-mcp-server"]
+    },
+    "posthog": {
+      "url": "https://mcp.posthog.com/mcp"
     }
   }
 }

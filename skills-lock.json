@@ -1,0 +1,21 @@
+{
+  "skills": {
+    "posthog-debugger": {
+      "commit": "cc3d8ef689ea17760c55344b3d1bca278d9be3b2",
+      "computedHash": "4d9652f2759b17d59766c16442c9eb6bf505e7878d44671ccc5dcfbcb97259c0",
+      "installMode": "copy",
+      "skillPath": "skills/team/customer-success/posthog-debugger/SKILL.md",
+      "source": "PostHog/skills",
+      "sourceType": "github"
+    },
+    "posthog-instrumentation": {
+      "commit": "4122119322584efc7a3e483b9c1cc2e4903ebeec",
+      "computedHash": "b5cd0a9913c6cb0ddfe0a954fa1b1061dd81dd7d44fedb53db46ba8b14437368",
+      "installMode": "copy",
+      "skillPath": "skills/posthog-instrumentation/SKILL.md",
+      "source": "PostHog/posthog-for-claude",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}
