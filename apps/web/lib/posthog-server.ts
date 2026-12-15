@@ -84,6 +84,8 @@ export function classifyAgentRequest(
   return { isAgent: false, agentCategory: "browser", agentName: "browser" };
 }
 
+let warnedMissingServerKey = false;
+
 export async function captureServerEvent(
   eventName: string,
   distinctId: string,
@@ -91,7 +93,15 @@ export async function captureServerEvent(
 ): Promise<void> {
   const posthogKey =
     process.env.POSTHOG_KEY || process.env.NEXT_PUBLIC_POSTHOG_KEY;
-  if (!posthogKey) return;
+  if (!posthogKey) {
+    if (process.env.NODE_ENV !== "production" && !warnedMissingServerKey) {
+      warnedMissingServerKey = true;
+      console.warn(
+        "NEXT_PUBLIC_POSTHOG_KEY variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once NEXT_PUBLIC_POSTHOG_KEY is configured"
+      );
+    }
+    return;
+  }
 
   const posthogRegion =
     process.env.NEXT_PUBLIC_POSTHOG_REGION === "eu" ? "eu" : "us";

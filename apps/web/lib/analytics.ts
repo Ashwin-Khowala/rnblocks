@@ -1,6 +1,6 @@
 "use client";
 
-import posthog from "posthog-js";
+import posthog from "posthog-js/full/no-external";
 
 export type AnalyticsPrimitive = string | number | boolean | null;
 export type AnalyticsProperties = Record<string, AnalyticsPrimitive | undefined>;
@@ -45,13 +45,45 @@ const MAX_PROP_LENGTH = 255;
 const reportedClientErrors = new Set<string>();
 const posthogKey = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 let posthogInitialized = false;
+let warnedMissingKey = false;
+
+const PROXY_ENDPOINT_REWRITES: ReadonlyArray<readonly [string, string]> = [
+  ["/i/v0/e", "/m"],
+  ["/array", "/cfg"],
+  ["/flags", "/f"],
+  ["/decide", "/d"],
+  ["/e", "/p"],
+  ["/s", "/r"],
+];
+
+function rewriteProxyUrl(url: URL, proxyPrefix: string): URL {
+  if (!url.pathname.startsWith(`${proxyPrefix}/`)) return url;
+
+  const subPath = url.pathname.slice(proxyPrefix.length);
+  for (const [from, to] of PROXY_ENDPOINT_REWRITES) {
+    if (subPath === from || subPath.startsWith(`${from}/`)) {
+      url.pathname = `${proxyPrefix}${to}${subPath.slice(from.length)}`;
+      return url;
+    }
+  }
+  return url;
+}
 
 /**
  * Idempotent post-hydration initializer so child `useEffect` hooks that fire
  * before parent `useEffect` hooks never call `posthog.capture` uninitialized.
  */
 export function ensurePostHogInitialized(): boolean {
-  if (typeof window === "undefined" || !posthogKey) return false;
+  if (typeof window === "undefined") return false;
+  if (!posthogKey) {
+    if (process.env.NODE_ENV === "development" && !warnedMissingKey) {
+      warnedMissingKey = true;
+      console.error(
+        "NEXT_PUBLIC_POSTHOG_KEY variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once NEXT_PUBLIC_POSTHOG_KEY is configured"
+      );
+    }
+    return false;
+  }
   if (posthogInitialized || posthog.__loaded) {
     posthogInitialized = true;
     return true;
@@ -64,10 +96,23 @@ export function ensurePostHogInitialized(): boolean {
     process.env.NEXT_PUBLIC_POSTHOG_UI_HOST ||
     `https://${region}.posthog.com`;
 
+  const configuredHost = process.env.NEXT_PUBLIC_POSTHOG_HOST;
+  const apiHost =
+    !configuredHost || configuredHost === "/ingest"
+      ? "/rnb-v1"
+      : configuredHost;
+  const proxyPrefix = apiHost.startsWith("/")
+    ? apiHost.replace(/\/$/, "")
+    : null;
+
   posthog.init(posthogKey, {
-    api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || "/ingest",
+    api_host: apiHost,
     ui_host: uiHost,
     defaults: "2026-08-30",
+    disable_external_dependency_loading: true,
+    rewriteRequestPath: proxyPrefix
+      ? (url) => rewriteProxyUrl(url, proxyPrefix)
+      : undefined,
     capture_pageview: "history_change",
     capture_pageleave: true,
     autocapture: true,

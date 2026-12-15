@@ -36,13 +36,32 @@ const nextConfig: NextConfig = {
     },
   },
   async rewrites() {
+    const endpointRewrites: ReadonlyArray<readonly [string, string]> = [
+      ["/m", "/i/v0/e"],
+      ["/cfg", "/array"],
+      ["/f", "/flags"],
+      ["/d", "/decide"],
+      ["/p", "/e"],
+      ["/r", "/s"],
+    ];
+
     return [
       {
-        source: "/ingest/static/:path*",
+        source: "/rnb-v1/static/:path*",
         destination: `${posthogAssetsHost}/static/:path*`,
       },
+      ...endpointRewrites.flatMap(([alias, target]) => [
+        {
+          source: `/rnb-v1${alias}`,
+          destination: `${posthogIngestHost}${target}/`,
+        },
+        {
+          source: `/rnb-v1${alias}/:path*`,
+          destination: `${posthogIngestHost}${target}/:path*`,
+        },
+      ]),
       {
-        source: "/ingest/:path*",
+        source: "/rnb-v1/:path*",
         destination: `${posthogIngestHost}/:path*`,
       },
     ];
