@@ -1,7 +1,6 @@
 "use client";
 
 import posthog from "posthog-js";
-import { track } from "@vercel/analytics";
 
 export type AnalyticsPrimitive = string | number | boolean | null;
 export type AnalyticsProperties = Record<string, AnalyticsPrimitive | undefined>;
@@ -112,9 +111,8 @@ function sanitizeProperties(
 }
 
 /**
- * Safe dual-dispatch wrapper that sends custom events to both PostHog
- * (full properties, session replays, funnels) and Vercel Web Analytics,
- * and never throws if analytics scripts are blocked.
+ * Safe wrapper that sends custom events to PostHog (full properties,
+ * session replays, funnels) and never throws if analytics scripts are blocked.
  */
 export function trackEvent(
   eventName: AnalyticsEventName,
@@ -129,12 +127,6 @@ export function trackEvent(
     } catch {
       // Safe no-op if PostHog is not initialized or blocked
     }
-  }
-
-  try {
-    track(eventName, cleanProps);
-  } catch {
-    // Safe no-op when Vercel Analytics is blocked or unavailable
   }
 }
 
