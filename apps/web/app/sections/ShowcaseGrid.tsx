@@ -2,7 +2,7 @@
 
 import React, { useState, useMemo } from "react";
 import Link from "next/link";
-import { BLOCKS_DATA, BlockItem } from "@/data/blocks";
+import { BLOCKS_DATA } from "@/data/blocks";
 import { BlockCard } from "@/components/BlockCard";
 import { CadCornerScale, ShowcaseBackground, ScrollReveal } from "@/components";
 import { NextIcon } from "@/components/icons";
@@ -227,6 +227,13 @@ export function ShowcaseGrid() {
 
             <Link
               href="/blocks"
+              onClick={() =>
+                trackEvent("cta_click", {
+                  source: "showcase_grid",
+                  label: "full_registry_catalog",
+                  destination: "/blocks",
+                })
+              }
               className="btn-secondary group px-5 py-2.5 rounded-[6px] text-[12px] font-mono font-bold border-[#263238] hover:border-[#00f5c8]/40"
             >
               <span>FULL REGISTRY CATALOG ({BLOCKS_DATA.length} UNITS)</span>

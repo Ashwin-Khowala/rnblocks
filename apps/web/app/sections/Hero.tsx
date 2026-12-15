@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { Terminal, ArrowRight, Cpu, Layers, ShieldCheck, Zap } from "lucide-react";
 import { HeroBackground, HeroWorkbench } from "@/components";
+import { trackEvent } from "@/lib/analytics";
 
 export function Hero() {
   return (
@@ -48,6 +49,13 @@ export function Hero() {
             <div className="hero-action-deck">
               <Link
                 href="/blocks"
+                onClick={() =>
+                  trackEvent("cta_click", {
+                    source: "hero",
+                    label: "explore_units",
+                    destination: "/blocks",
+                  })
+                }
                 className="btn-primary font-mono font-bold rounded-[6px] shadow-[0_0_24px_rgba(0,245,200,0.35)]"
               >
                 <span className="truncate">EXPLORE 9 UNITS</span>
@@ -56,6 +64,13 @@ export function Hero() {
 
               <Link
                 href="/docs"
+                onClick={() =>
+                  trackEvent("cta_click", {
+                    source: "hero",
+                    label: "system_manual",
+                    destination: "/docs",
+                  })
+                }
                 className="btn-secondary font-mono font-semibold rounded-[6px] hover:border-[#00f5c8]/40 transition-all"
               >
                 <Terminal size={13} className="text-[#00f5c8] shrink-0" />

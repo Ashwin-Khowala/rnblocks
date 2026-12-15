@@ -28,7 +28,7 @@ export function BlockCard({
   onInspect,
   className,
 }: BlockCardProps) {
-  const { slug, title, category, Component, description } = block;
+  const { slug, title, category, Component } = block;
 
   const canvasRef = useRef<HTMLDivElement>(null);
   const [scale, setScale] = useState<number>(1);

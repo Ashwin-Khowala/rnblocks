@@ -1,7 +1,13 @@
 import type { NextConfig } from "next";
 import path from "node:path";
 
+const posthogRegion =
+  process.env.NEXT_PUBLIC_POSTHOG_REGION === "eu" ? "eu" : "us";
+const posthogIngestHost = `https://${posthogRegion}.i.posthog.com`;
+const posthogAssetsHost = `https://${posthogRegion}-assets.i.posthog.com`;
+
 const nextConfig: NextConfig = {
+  skipTrailingSlashRedirect: true,
   transpilePackages: ["@rnblocks/registry", "@rnblocks/ui", "react-native-svg"],
   webpack: (config) => {
     config.resolve = config.resolve || {};
@@ -28,6 +34,18 @@ const nextConfig: NextConfig = {
       "@react-native/assets-registry/registry": "./lib/assets-registry-mock.js",
       "@react-native/assets-registry": "./lib/assets-registry-mock.js",
     },
+  },
+  async rewrites() {
+    return [
+      {
+        source: "/ingest/static/:path*",
+        destination: `${posthogAssetsHost}/static/:path*`,
+      },
+      {
+        source: "/ingest/:path*",
+        destination: `${posthogIngestHost}/:path*`,
+      },
+    ];
   },
   async redirects() {
     return [

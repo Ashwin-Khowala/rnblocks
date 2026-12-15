@@ -6,8 +6,6 @@ import { Navbar, Footer, SiteGridBackground } from "@/components";
 import { Analytics } from "@vercel/analytics/next";
 import { ClientTelemetryMonitor } from "@/components/ClientTelemetryMonitor";
 import { SpeedInsights } from "@vercel/speed-insights/next";
-import { FlagValues } from "flags/react";
-import { getDefaultFlagValues } from "@/flags";
 import { ReactNativeWebRegistry } from "@/components/ReactNativeWebRegistry";
 
 const nunitoSans = Nunito_Sans({
@@ -142,16 +140,16 @@ export default function RootLayout({
       </head>
       <body className={nunitoSans.className}>
         <ReactNativeWebRegistry>
-          <SiteGridBackground />
-          <Navbar />
-          <main style={{ minHeight: "calc(100vh - 60px - 280px)", display: "flex", flexDirection: "column" }}>
-            {children}
-          </main>
-          <Footer />
-          <Analytics />
-          <SpeedInsights />
-          <ClientTelemetryMonitor />
-          <FlagValues values={getDefaultFlagValues()} />
+          <ClientTelemetryMonitor>
+            <SiteGridBackground />
+            <Navbar />
+            <main style={{ minHeight: "calc(100vh - 60px - 280px)", display: "flex", flexDirection: "column" }}>
+              {children}
+            </main>
+            <Footer />
+            <Analytics />
+            <SpeedInsights />
+          </ClientTelemetryMonitor>
         </ReactNativeWebRegistry>
       </body>
     </html>

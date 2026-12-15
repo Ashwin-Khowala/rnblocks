@@ -393,7 +393,22 @@ export function HeroWorkbench() {
         {/* ── 2A. Desktop Split Stage Body (7-5 Split, >= 1024px) ── */}
         <div className="hidden lg:grid grid-cols-12 bg-[#07090b]">
           {/* Left Side: Source Inspector (7 cols on lg) */}
-          <div className="lg:col-span-7 relative flex flex-col border-r border-[#263238] bg-[#07090b] font-mono text-left p-6 pb-20 select-text overflow-hidden">
+          <div
+            className="lg:col-span-7 relative flex flex-col border-r border-[#263238] bg-[#07090b] font-mono text-left p-6 pb-20 select-text overflow-hidden"
+            onCopy={() => {
+              const selected =
+                typeof window !== "undefined"
+                  ? window.getSelection()?.toString() || ""
+                  : "";
+              if (!selected.trim()) return;
+              trackEvent("manual_code_copy", {
+                block: activeSlug,
+                file: currentPreset.name,
+                source: "hero_workbench",
+                selectionLength: selected.length,
+              });
+            }}
+          >
             {/* Corner Caliper */}
             <CadCornerScale position="top-right" label={currentPreset.name.toUpperCase()} />
 

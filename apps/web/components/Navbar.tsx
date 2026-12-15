@@ -7,7 +7,6 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   GitHubIcon,
   SearchIcon,
-  LayersIcon,
   MenuIcon,
   CloseIcon,
   ArrowUpRightIcon,
