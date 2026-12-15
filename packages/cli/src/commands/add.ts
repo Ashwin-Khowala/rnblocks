@@ -10,12 +10,47 @@ interface AddOptions {
   yes?: boolean;
 }
 
+const CLI_VERSION = "0.1.6";
+
+function sendCliTelemetry(payload: {
+  event: string;
+  block: string;
+  type: string;
+  status: "ok" | "not_found" | "skipped_existing";
+}): Promise<void> {
+  if (process.env.DO_NOT_TRACK || process.env.RNBLOCKS_NO_TELEMETRY) {
+    return Promise.resolve();
+  }
+  const telemetryUrl =
+    process.env.RNBLOCKS_TELEMETRY_URL ||
+    "https://rnblocks.vercel.app/api/telemetry";
+  return fetch(telemetryUrl, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      ...payload,
+      version: CLI_VERSION,
+    }),
+  })
+    .then(() => undefined)
+    .catch(() => undefined);
+}
+
 export async function addCommand(name: string, options: AddOptions) {
   logger.title(`RNBlocks CLI — Adding "${name}"`);
 
   const item = await resolveRegistryItem(name);
 
   if (!item) {
+    await Promise.race([
+      sendCliTelemetry({
+        event: "cli_add_not_found",
+        block: name,
+        type: "unknown",
+        status: "not_found",
+      }),
+      new Promise<void>((resolve) => setTimeout(resolve, 400)),
+    ]);
     logger.error(`Could not find "${name}" in the RNBlocks registry.`);
     console.log(`Run ${pc.cyan("npx @rnblocks/cli list")} to see available blocks and screens.`);
     process.exit(1);
@@ -55,25 +90,23 @@ export async function addCommand(name: string, options: AddOptions) {
   }
 
   if (writtenCount === 0) {
+    sendCliTelemetry({
+      event: "cli_add_skipped",
+      block: name,
+      type: item.type,
+      status: "skipped_existing",
+    });
     logger.warn("No files written. Exiting.");
     return;
   }
 
   // Anonymous, privacy-preserving installation telemetry (fire-and-forget, non-blocking)
-  if (!process.env.DO_NOT_TRACK && !process.env.RNBLOCKS_NO_TELEMETRY) {
-    const telemetryUrl =
-      process.env.RNBLOCKS_TELEMETRY_URL ||
-      "https://rnblocks.vercel.app/api/telemetry";
-    fetch(telemetryUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        event: "cli_add",
-        block: name,
-        type: item.type,
-      }),
-    }).catch(() => {});
-  }
+  sendCliTelemetry({
+    event: "cli_add",
+    block: name,
+    type: item.type,
+    status: "ok",
+  });
 
   // Dependencies notification
   if (item.dependencies && item.dependencies.length > 0) {
