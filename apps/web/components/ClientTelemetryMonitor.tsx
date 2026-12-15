@@ -2,7 +2,7 @@
 
 import React, { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import posthog from "posthog-js";
+import posthog from "posthog-js/full/no-external";
 import { PostHogProvider } from "posthog-js/react";
 import {
   ensurePostHogInitialized,
