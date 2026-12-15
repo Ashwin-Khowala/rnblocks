@@ -3,7 +3,6 @@
 import React from "react";
 import Link from "next/link";
 import { BlockItem } from "@/data/blocks";
-import { CopyButton } from "@/components/CopyButton";
 import {
   LayersIcon,
   BarChartIcon,
@@ -11,7 +10,6 @@ import {
   CalendarIcon,
   ShieldIcon,
   SparklesIcon,
-  TerminalIcon,
   CloseIcon,
   ChevronRightIcon,
   GitHubIcon,

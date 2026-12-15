@@ -298,7 +298,22 @@ export function CodeViewer({
         )}
 
         {/* Code body with line numbers */}
-        <div className="flex-1 py-3 sm:py-4 overflow-x-auto overflow-y-auto max-h-[600px] bg-[#07090b] text-left min-w-0">
+        <div
+          className="flex-1 py-3 sm:py-4 overflow-x-auto overflow-y-auto max-h-[600px] bg-[#07090b] text-left min-w-0"
+          onCopy={() => {
+            const selected =
+              typeof window !== "undefined"
+                ? window.getSelection()?.toString() || ""
+                : "";
+            if (!selected.trim()) return;
+            trackEvent("manual_code_copy", {
+              block: blockSlug || currentFileName,
+              file: currentFileName,
+              source: source || "code_viewer",
+              selectionLength: selected.length,
+            });
+          }}
+        >
           <pre className="m-0 text-[12px] sm:text-[12.5px] leading-[22px] text-[#f3f6f5] font-mono text-left block">
             <code className="block text-left min-w-full">
               {lines.map((line, idx) => (

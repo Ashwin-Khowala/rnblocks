@@ -4,10 +4,11 @@ import React from "react";
 import Link from "next/link";
 import { ArrowRight, Terminal } from "lucide-react";
 import { CadCornerScale, FinalCtaBackground, ScrollReveal } from "@/components";
+import { trackEvent } from "@/lib/analytics";
 
 export function FinalCTA() {
   return (
-    <section className="bg-transparent border-t border-[#263238] py-20 md:py-28 relative overflow-hidden">
+    <section id="final-cta" className="bg-transparent border-t border-[#263238] py-20 md:py-28 relative overflow-hidden">
       <FinalCtaBackground />
       <div className="container-main max-w-[1040px] mx-auto text-center relative z-10">
         <ScrollReveal showScanline delay={100} threshold={0.1}>
@@ -32,6 +33,13 @@ export function FinalCTA() {
             <div className="flex flex-col sm:flex-row items-center justify-center gap-3 w-full sm:w-auto">
               <Link
                 href="/blocks"
+                onClick={() =>
+                  trackEvent("cta_click", {
+                    source: "final_cta",
+                    label: "explore_registry",
+                    destination: "/blocks",
+                  })
+                }
                 className="btn-primary min-h-[44px] px-6 py-2 text-[13px] font-mono font-bold rounded-[6px] w-full sm:w-auto flex items-center justify-center gap-2 shadow-[0_0_24px_rgba(0,245,200,0.3)]"
               >
                 <span>EXPLORE REGISTRY</span>
@@ -40,6 +48,13 @@ export function FinalCTA() {
 
               <Link
                 href="/docs"
+                onClick={() =>
+                  trackEvent("cta_click", {
+                    source: "final_cta",
+                    label: "read_system_manual",
+                    destination: "/docs",
+                  })
+                }
                 className="btn-secondary min-h-[44px] px-6 py-2 text-[13px] font-mono font-semibold rounded-[6px] w-full sm:w-auto flex items-center justify-center gap-2"
               >
                 <Terminal size={14} className="text-[#00f5c8]" />

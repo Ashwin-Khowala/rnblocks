@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { BlockItem } from "@/data/blocks";
 import { CodeViewer } from "@/components/CodeViewer";
 import { CopyButton } from "@/components/CopyButton";
-import { Terminal, Check, Copy } from "lucide-react";
+import { Terminal } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { trackEvent } from "@/lib/analytics";
 

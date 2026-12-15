@@ -1,6 +1,13 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "globalEnv": ["FLAGS_SECRET", "ENABLE_EXPERIMENTAL_BLOCKS", "GITHUB_TOKEN"],
+  "globalEnv": [
+    "GITHUB_TOKEN",
+    "NEXT_PUBLIC_POSTHOG_KEY",
+    "NEXT_PUBLIC_POSTHOG_HOST",
+    "NEXT_PUBLIC_POSTHOG_REGION",
+    "NEXT_PUBLIC_POSTHOG_UI_HOST",
+    "POSTHOG_KEY"
+  ],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],

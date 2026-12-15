@@ -21,8 +21,6 @@ import {
 } from "@/components/docs";
 import {
   CheckCircle2,
-  Terminal,
-  Package,
   Code2,
   Smartphone,
   AlertCircle,

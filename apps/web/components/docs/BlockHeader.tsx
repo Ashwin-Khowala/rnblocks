@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import { BlockItem } from "@/data/blocks";
 import { getShortTitle, getConciseDescription } from "./constants";
 import { GitHubIcon } from "@/components/icons/GitHubIcon";
-import { Terminal, Copy, Check, ChevronDown, Cpu, Layers } from "lucide-react";
+import { Terminal, Copy, Check, ChevronDown } from "lucide-react";
 import { trackError, trackEvent } from "@/lib/analytics";
 
 interface BlockHeaderProps {
