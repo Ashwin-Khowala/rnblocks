@@ -42,10 +42,16 @@ export type AnalyticsErrorEventName =
   | "clipboard_error";
 
 const MAX_PROP_LENGTH = 255;
+const MAX_QUEUED_EVENTS = 25;
 const reportedClientErrors = new Set<string>();
 const posthogKey = process.env.NEXT_PUBLIC_POSTHOG_KEY;
 let posthogInitialized = false;
+let posthogInitializing: Promise<boolean> | null = null;
 let warnedMissingKey = false;
+const queuedEvents: Array<{
+  name: AnalyticsEventName;
+  props?: Record<string, AnalyticsPrimitive>;
+}> = [];
 
 const PROXY_ENDPOINT_REWRITES: ReadonlyArray<readonly [string, string]> = [
   ["/i/v0/e", "/m"],
@@ -69,21 +75,24 @@ function rewriteProxyUrl(url: URL, proxyPrefix: string): URL {
   return url;
 }
 
-/**
- * Idempotent post-hydration initializer so child `useEffect` hooks that fire
- * before parent `useEffect` hooks never call `posthog.capture` uninitialized.
- */
-export function ensurePostHogInitialized(): boolean {
-  if (typeof window === "undefined") return false;
-  if (!posthogKey) {
-    if (process.env.NODE_ENV === "development" && !warnedMissingKey) {
-      warnedMissingKey = true;
-      console.error(
-        "NEXT_PUBLIC_POSTHOG_KEY variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once NEXT_PUBLIC_POSTHOG_KEY is configured"
-      );
+function hasToolbarSession(projectToken: string): boolean {
+  try {
+    const hash = window.location.hash;
+    if (hash && (hash.includes("__posthog=") || hash.includes("state="))) {
+      return true;
     }
-    return false;
+    const stored = window.localStorage.getItem("_postHogToolbarParams");
+    if (stored) {
+      const parsed = JSON.parse(stored) as { token?: string };
+      return parsed?.token === projectToken;
+    }
+  } catch {
+    // Safe fallback when storage is unavailable
   }
+  return false;
+}
+
+function initPostHogInstance(projectToken: string, allowToolbarLoader: boolean): boolean {
   if (posthogInitialized || posthog.__loaded) {
     posthogInitialized = true;
     return true;
@@ -105,11 +114,11 @@ export function ensurePostHogInitialized(): boolean {
     ? apiHost.replace(/\/$/, "")
     : null;
 
-  posthog.init(posthogKey, {
+  posthog.init(projectToken, {
     api_host: apiHost,
     ui_host: uiHost,
     defaults: "2026-08-30",
-    disable_external_dependency_loading: true,
+    disable_external_dependency_loading: !allowToolbarLoader,
     rewriteRequestPath: proxyPrefix
       ? (url) => rewriteProxyUrl(url, proxyPrefix)
       : undefined,
@@ -125,10 +134,50 @@ export function ensurePostHogInitialized(): boolean {
       if (typeof window !== "undefined") {
         (window as unknown as { posthog?: typeof ph }).posthog = ph;
       }
+      while (queuedEvents.length > 0) {
+        const next = queuedEvents.shift();
+        if (next) ph.capture(next.name, next.props);
+      }
     },
   });
 
   return true;
+}
+
+/**
+ * Idempotent post-hydration initializer so child `useEffect` hooks that fire
+ * before parent `useEffect` hooks never call `posthog.capture` uninitialized.
+ * Normal visitors use the zero-external bundle; active PostHog Toolbar /
+ * live Heatmap overlay sessions dynamically load the toolbar script loader.
+ */
+export function ensurePostHogInitialized(): boolean {
+  if (typeof window === "undefined") return false;
+  if (!posthogKey) {
+    if (process.env.NODE_ENV === "development" && !warnedMissingKey) {
+      warnedMissingKey = true;
+      console.error(
+        "NEXT_PUBLIC_POSTHOG_KEY variable required by PostHog is missing or un-configured, this causes events to be silently missed. This error stops appearing once NEXT_PUBLIC_POSTHOG_KEY is configured"
+      );
+    }
+    return false;
+  }
+  if (posthogInitialized || posthog.__loaded) {
+    posthogInitialized = true;
+    return true;
+  }
+
+  const key = posthogKey;
+  if (!hasToolbarSession(key)) {
+    return initPostHogInstance(key, false);
+  }
+
+  if (!posthogInitializing) {
+    posthogInitializing = import("posthog-js/dist/external-scripts-loader")
+      .catch(() => undefined)
+      .then(() => initPostHogInstance(key, true));
+  }
+
+  return false;
 }
 
 function sanitizeProperties(
@@ -172,6 +221,8 @@ export function trackEvent(
     } catch {
       // Safe no-op if PostHog is not initialized or blocked
     }
+  } else if (posthogInitializing && queuedEvents.length < MAX_QUEUED_EVENTS) {
+    queuedEvents.push({ name: eventName, props: cleanProps });
   }
 }
 
